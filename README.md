@@ -10,13 +10,11 @@
 - Prompt expected next starting character before writes (`PreToolUse`)
 - Validate chain rule after writes (`PostToolUse`)
 - Return non-zero on validation failures (`check` exits with code `2`)
-- Legacy migration from `shi.md` to `poetry.md`
 
 - 会话开始自动读取当前诗句（`SessionStart`）
 - 写入前提示下一句应以哪个字开头（`PreToolUse`）
 - 写入后自动校验顶针规则（`PostToolUse`）
 - 校验失败返回非 0（`check` 返回码为 `2`）
-- 支持从旧文件 `shi.md` 自动迁移到 `poetry.md`
 
 ## Repository Layout / 目录结构
 
@@ -30,7 +28,6 @@
 │           └── scripts/
 │               └── check_chain.py
 ├── poetry.md            # runtime poem file (generated/maintained)
-├── shi.md               # legacy file (optional, for migration)
 └── LICENSE
 ```
 
@@ -49,7 +46,6 @@
    - `Read(./poetry.md)`
    - `Write(./poetry.md)`
    - `Edit(./poetry.md)`
-   - `Read(./shi.md)` (legacy migration)
    - `Bash(python3:*)`
 
 1. 将该技能放到 `.claude/skills/poetry-chain/`。
@@ -79,12 +75,6 @@ python3 .claude/skills/poetry-chain/scripts/check_chain.py check
 - 下一句首字必须等于上一句末字。
 - 诗句存储在项目根目录 `poetry.md`。
 - 建议每次只新增一句，便于校验。
-
-## Migration Note / 迁移说明
-
-If `poetry.md` does not exist but `shi.md` exists, the script automatically migrates content from `shi.md` to `poetry.md` on first run.
-
-如果不存在 `poetry.md` 但存在 `shi.md`，脚本会在首次运行时自动把 `shi.md` 内容迁移到 `poetry.md`。
 
 ## Example / 示例
 
