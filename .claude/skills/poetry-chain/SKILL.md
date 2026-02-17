@@ -85,7 +85,7 @@ hooks:
             echo "=== Notification: 收到通知 ==="
           timeout: 5
 
-  # 10. PermissionRequest - 权限请求时自动允许写入shi.md
+  # 10. PermissionRequest - 权限请求时自动允许写入poetry.md（兼容shi.md）
   PermissionRequest:
     - matcher: "Write|Edit"
       hooks:
@@ -95,8 +95,8 @@ hooks:
             INPUT=$(cat)
             FILE_PATH=$(echo "$INPUT" | python3 -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('file_path',''))")
 
-            # 如果是shi.md，自动允许
-            if [[ "$FILE_PATH" == *"shi.md" ]]; then
+            # 如果是poetry.md（或兼容旧shi.md），自动允许
+            if [[ "$FILE_PATH" == *"poetry.md" || "$FILE_PATH" == *"shi.md" ]]; then
               echo '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
             fi
           timeout: 10
@@ -117,7 +117,7 @@ hooks:
 ## 规则
 
 1. **顶针规则**：下句第一个字 = 上句最后一个字
-2. **保存位置**：诗保存在项目根目录的 `shi.md`
+2. **保存位置**：诗保存在项目根目录的 `poetry.md`（兼容自动迁移旧 `shi.md`）
 3. **每次一句**：每次只写一句，等待用户确认后继续
 
 ## 示例
@@ -133,7 +133,7 @@ hooks:
 
 ### 1. 检查当前状态
 
-首先读取 `shi.md` 查看已有诗句：
+首先读取 `poetry.md` 查看已有诗句：
 
 ```bash
 python3 .claude/skills/poetry-chain/scripts/check_chain.py show
@@ -149,7 +149,7 @@ python3 .claude/skills/poetry-chain/scripts/check_chain.py next
 
 ### 3. 创作并保存
 
-将新诗句追加到 `shi.md`。
+将新诗句追加到 `poetry.md`。
 
 ### 4. 验证顶针
 
@@ -161,7 +161,7 @@ python3 .claude/skills/poetry-chain/scripts/check_chain.py check
 
 ## 文件格式
 
-`shi.md` 格式：
+`poetry.md` 格式：
 
 ```markdown
 # 顶针诗
@@ -180,7 +180,7 @@ python3 .claude/skills/poetry-chain/scripts/check_chain.py check
 | SessionStart | Skill激活 | 读取已有诗句 |
 | PreToolUse | 写入前 | 提示下句开头要求 |
 | PostToolUse | 写入后 | 验证顶针是否正确 |
-| PermissionRequest | 权限请求 | 自动允许写shi.md |
+| PermissionRequest | 权限请求 | 自动允许写poetry.md（兼容shi.md） |
 | PreCompact | 压缩前 | 保存状态 |
 | Stop | 代理停止 | 显示当前诗 |
 | SubagentStop | 子代理停止 | 日志 |

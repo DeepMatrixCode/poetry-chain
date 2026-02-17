@@ -9,15 +9,56 @@ import os
 import re
 
 
-def get_poem_file():
-    """获取诗文件路径"""
+def get_poem_paths():
+    """获取新旧诗文件路径"""
     project_dir = os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd())
-    return os.path.join(project_dir, 'shi.md')
+    poetry_file = os.path.join(project_dir, 'poetry.md')
+    legacy_file = os.path.join(project_dir, 'shi.md')
+    return poetry_file, legacy_file
 
 
-def read_poem():
-    """读取诗文件"""
-    poem_file = get_poem_file()
+def migrate_legacy_file_if_needed():
+    """如果仅存在旧文件shi.md，自动迁移到poetry.md"""
+    poetry_file, legacy_file = get_poem_paths()
+    if os.path.exists(poetry_file):
+        return {"migrated": False, "target": poetry_file}
+
+    if not os.path.exists(legacy_file):
+        return {"migrated": False, "target": poetry_file}
+
+    try:
+        with open(legacy_file, 'r', encoding='utf-8') as src:
+            content = src.read()
+        with open(poetry_file, 'w', encoding='utf-8') as dst:
+            dst.write(content)
+        return {
+            "migrated": True,
+            "source": legacy_file,
+            "target": poetry_file
+        }
+    except Exception as e:
+        return {
+            "migrated": False,
+            "source": legacy_file,
+            "target": poetry_file,
+            "error": str(e)
+        }
+
+
+def get_active_poem_file():
+    """获取当前应使用的诗文件路径（优先poetry.md）"""
+    migration = migrate_legacy_file_if_needed()
+    poetry_file, legacy_file = get_poem_paths()
+
+    if os.path.exists(poetry_file):
+        return poetry_file, migration
+    if os.path.exists(legacy_file):
+        return legacy_file, migration
+    return poetry_file, migration
+
+
+def parse_poem_lines(poem_file):
+    """解析诗文件中的诗句"""
     if not os.path.exists(poem_file):
         return []
 
@@ -37,6 +78,12 @@ def read_poem():
                 lines.append(clean_line)
 
     return lines
+
+
+def read_poem():
+    """读取诗文件"""
+    poem_file, _ = get_active_poem_file()
+    return parse_poem_lines(poem_file)
 
 
 def get_last_char(line):
@@ -142,23 +189,31 @@ def get_next_char():
 
 def show_poem():
     """显示当前诗的内容"""
-    lines = read_poem()
-    poem_file = get_poem_file()
+    poem_file, migration = get_active_poem_file()
+    lines = parse_poem_lines(poem_file)
 
     if not lines:
-        return {
+        result = {
             "exists": False,
             "message": "诗文件不存在或为空，请开始创作第一句",
             "file": poem_file
         }
+        if migration.get("error"):
+            result["migration_error"] = migration["error"]
+        return result
 
-    return {
+    result = {
         "exists": True,
         "lines": lines,
         "line_count": len(lines),
         "file": poem_file,
         "next_char": get_last_char(lines[-1]) if lines else None
     }
+    if migration.get("migrated"):
+        result["migrated_from"] = migration.get("source")
+    if migration.get("error"):
+        result["migration_error"] = migration["error"]
+    return result
 
 
 if __name__ == "__main__":

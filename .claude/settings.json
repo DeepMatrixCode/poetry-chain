@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./poetry.md)",
+      "Write(./poetry.md)",
+      "Edit(./poetry.md)",
+      "Read(./shi.md)",
+      "Bash(python3:*)"
+    ]
+  }
+}
